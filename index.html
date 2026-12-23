@@ -3,15 +3,15 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Pocketwise — Smart Expense &amp; Budget Tracker</title>
+    <title>Pocketwise | Smart Expense &amp; Budget Tracker</title>
     <meta
       name="description"
-      content="Take control of your money. Track income, monitor expenses, manage monthly budgets, and understand your spending habits in Nigerian Naira (₦)."
+      content="Pocketwise is a simple personal finance application for tracking income, managing expenses, setting budgets, and understanding spending habits."
     />
-    <meta property="og:title" content="Pocketwise — Smart Expense & Budget Tracker" />
+    <meta property="og:title" content="Pocketwise | Smart Expense & Budget Tracker" />
     <meta
       property="og:description"
-      content="Take control of your money. Track income, monitor expenses, manage monthly budgets, and understand your spending habits in Nigerian Naira (₦)."
+      content="Pocketwise is a simple personal finance application for tracking income, managing expenses, setting budgets, and understanding spending habits."
     />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -30,7 +30,12 @@
       (function () {
         try {
           var saved = localStorage.getItem('pocketwise_theme');
-          var theme = saved === 'dark' ? 'dark' : 'light';
+          var theme =
+            saved === 'dark' || saved === 'light'
+              ? saved
+              : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+                ? 'dark'
+                : 'light';
           var root = document.documentElement;
           root.setAttribute('data-theme', theme);
           if (theme === 'dark') {

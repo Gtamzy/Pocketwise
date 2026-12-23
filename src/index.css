@@ -349,3 +349,302 @@
 ::-webkit-scrollbar-thumb:hover {
   background: var(--pw-text-muted);
 }
+
+/* Landing page atmospheric polish & motion */
+html {
+  scroll-behavior: smooth;
+}
+
+.pw-landing-hero-glow {
+  background:
+    radial-gradient(ellipse 68% 48% at 50% 76%, rgba(139, 92, 246, 0.18) 0%, rgba(167, 139, 250, 0.07) 48%, transparent 76%),
+    radial-gradient(ellipse 52% 34% at 50% 10%, rgba(139, 92, 246, 0.07) 0%, transparent 70%);
+}
+
+.dark .pw-landing-hero-glow {
+  background:
+    radial-gradient(ellipse 70% 50% at 50% 76%, rgba(139, 92, 246, 0.34) 0%, rgba(109, 40, 217, 0.14) 48%, transparent 78%),
+    radial-gradient(ellipse 54% 36% at 50% 8%, rgba(167, 139, 250, 0.12) 0%, transparent 70%);
+}
+
+.pw-landing-band-subtle {
+  background-color: #fafafc;
+}
+
+.dark .pw-landing-band-subtle {
+  background-color: #0d0f18;
+}
+
+.pw-landing-band-violet {
+  background: linear-gradient(180deg, #f5f3ff 0%, #ede9fe 100%);
+}
+
+.dark .pw-landing-band-violet {
+  background: linear-gradient(180deg, #120f1e 0%, #171226 100%);
+}
+
+.pw-preview-window {
+  box-shadow:
+    0 24px 70px -24px rgba(139, 92, 246, 0.24),
+    0 8px 24px -12px rgba(23, 21, 37, 0.08);
+}
+
+.dark .pw-preview-window {
+  box-shadow:
+    0 28px 80px -20px rgba(139, 92, 246, 0.32),
+    0 12px 32px -12px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.pw-final-cta {
+  background: linear-gradient(135deg, #6d28d9 0%, #7c3aed 42%, #8b5cf6 100%);
+}
+
+@keyframes pwRise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.pw-rise {
+  animation: pwRise 480ms var(--pw-ease) both;
+}
+
+.pw-rise-delay-1 {
+  animation: pwRise 520ms var(--pw-ease) 70ms both;
+}
+
+.pw-rise-delay-2 {
+  animation: pwRise 560ms var(--pw-ease) 140ms both;
+}
+
+/* Smooth page / tab entrance */
+.pw-view-enter {
+  animation: pwRise 340ms var(--pw-ease) both;
+}
+
+/* Once-only scroll reveal */
+.pw-reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 540ms var(--pw-ease) var(--pw-delay, 0ms),
+    transform 540ms var(--pw-ease) var(--pw-delay, 0ms);
+  will-change: opacity, transform;
+}
+
+.pw-reveal.pw-reveal-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Ambient breathing violet glow behind hero preview & auth panel */
+@keyframes pwGlowDrift {
+  0%, 100% {
+    opacity: 0.72;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    opacity: 0.96;
+    transform: translate3d(0, -6px, 0) scale(1.03);
+  }
+}
+
+.pw-glow-drift {
+  animation: pwGlowDrift 7.5s ease-in-out infinite;
+}
+
+/* Ultra-subtle levitation for the hero dashboard preview */
+@keyframes pwFloatGentle {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -5px, 0);
+  }
+}
+
+.pw-float-gentle {
+  animation: pwFloatGentle 6.5s ease-in-out infinite;
+}
+
+/* SVG chart stroke draw animation */
+@keyframes pwDrawStroke {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.pw-draw-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: pwDrawStroke 1.15s cubic-bezier(0.22, 1, 0.36, 1) var(--pw-delay, 180ms) forwards;
+}
+
+@keyframes pwFadeArea {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.pw-draw-area {
+  opacity: 0;
+  animation: pwFadeArea 850ms var(--pw-ease) var(--pw-delay, 380ms) forwards;
+}
+
+/* Subtle pulsing ring on active chart dot */
+@keyframes pwPulseRing {
+  0% {
+    transform: scale(1);
+    opacity: 0.65;
+  }
+  100% {
+    transform: scale(2.8);
+    opacity: 0;
+  }
+}
+
+.pw-pulse-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pwPulseRing 2.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+/* Progress bar grow on reveal */
+.pw-bar-grow {
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 820ms cubic-bezier(0.22, 1, 0.36, 1) var(--pw-delay, 160ms);
+}
+
+.pw-reveal-visible .pw-bar-grow,
+.pw-bar-grow-immediate {
+  transform: scaleX(1);
+}
+
+@keyframes pwBarImmediate {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.pw-bar-grow-now {
+  transform-origin: left center;
+  animation: pwBarImmediate 900ms cubic-bezier(0.22, 1, 0.36, 1) 460ms both;
+}
+
+/* Doughnut segment subtle fade/scale on scroll reveal */
+.pw-donut-wrap {
+  transform: rotate(-18deg) scale(0.92);
+  opacity: 0;
+  transition:
+    transform 760ms cubic-bezier(0.22, 1, 0.36, 1) 120ms,
+    opacity 540ms var(--pw-ease) 120ms;
+}
+
+.pw-reveal-visible .pw-donut-wrap {
+  transform: rotate(0deg) scale(1);
+  opacity: 1;
+}
+
+/* Smooth CSS grid accordion expand/collapse */
+.pw-accordion-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 280ms var(--pw-ease),
+    opacity 220ms var(--pw-ease);
+}
+
+.pw-accordion-body[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.pw-accordion-inner {
+  overflow: hidden;
+}
+
+/* Subtle horizontal arrow nudge on button hover */
+.pw-btn-arrow {
+  transition: transform 180ms var(--pw-ease);
+}
+
+button:hover:not(:disabled) .pw-btn-arrow,
+a:hover .pw-btn-arrow {
+  transform: translateX(3px);
+}
+
+/* Soft slide hover for preview transaction rows */
+.pw-preview-tx-row {
+  transition: background-color 180ms var(--pw-ease), transform 180ms var(--pw-ease);
+}
+
+.pw-preview-tx-row:hover {
+  background-color: var(--pw-surface-secondary);
+}
+
+/* Subtle auth panel glow */
+@keyframes pwPopIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.pw-auth-enter {
+  animation: pwPopIn 420ms var(--pw-ease) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pw-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .pw-draw-line {
+    stroke-dashoffset: 0 !important;
+    animation: none !important;
+  }
+  .pw-draw-area {
+    opacity: 1 !important;
+    animation: none !important;
+  }
+  .pw-bar-grow,
+  .pw-bar-grow-now {
+    transform: scaleX(1) !important;
+    animation: none !important;
+    transition: none !important;
+  }
+  .pw-donut-wrap {
+    transform: none !important;
+    opacity: 1 !important;
+    transition: none !important;
+  }
+  .pw-glow-drift,
+  .pw-float-gentle,
+  .pw-pulse-ring {
+    animation: none !important;
+  }
+}
+
+

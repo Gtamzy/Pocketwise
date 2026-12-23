@@ -22,6 +22,8 @@ interface SidebarProps {
   onToggleTheme: () => void;
   onRequestLoadSample: () => void;
   onRequestClearSample: () => void;
+  onGoHome?: () => void;
+  onSignOut?: () => void;
 }
 
 const NAV_ITEMS: Array<{id: NavPage; label: string; icon: typeof LayoutDashboard}> = [
@@ -43,6 +45,8 @@ export function Sidebar({
   onToggleTheme,
   onRequestLoadSample,
   onRequestClearSample,
+  onGoHome,
+  onSignOut,
 }: SidebarProps) {
   useEffect(() => {
     if (!mobileOpen) {
@@ -134,13 +138,15 @@ export function Sidebar({
           onToggleTheme={onToggleTheme}
           onRequestLoadSample={onRequestLoadSample}
           onRequestClearSample={onRequestClearSample}
+          onGoHome={onGoHome}
+          onSignOut={onSignOut}
           onMenuAction={onCloseMobile}
         />
         <p
           className="text-[11.5px] leading-relaxed px-2"
           style={{color: 'var(--pw-text-muted)'}}
         >
-          Saved locally in this browser.
+          Synced privately to your account.
         </p>
       </div>
     </div>

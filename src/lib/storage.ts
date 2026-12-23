@@ -165,14 +165,23 @@ export function saveBudgets(budgets: Budget[]): {ok: boolean; error?: string} {
 }
 
 export function loadTheme(): ThemeMode {
-  if (!isStorageAvailable()) {
+  const getSystemTheme = (): ThemeMode => {
+    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches) {
+      return 'dark';
+    }
     return 'light';
+  };
+  if (!isStorageAvailable()) {
+    return getSystemTheme();
   }
   try {
     const saved = window.localStorage.getItem(STORAGE_KEYS.theme);
-    return saved === 'dark' ? 'dark' : 'light';
+    if (saved === 'dark' || saved === 'light') {
+      return saved;
+    }
+    return getSystemTheme();
   } catch {
-    return 'light';
+    return getSystemTheme();
   }
 }
 

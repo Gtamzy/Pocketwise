@@ -1,6 +1,6 @@
 import {useEffect, useRef, useState} from 'react';
-import type {ChangeEvent, FormEvent} from 'react';
-import {Trash2, Upload, X} from 'lucide-react';
+import type {FormEvent} from 'react';
+import {Trash2, X} from 'lucide-react';
 import type {UserProfile} from '../types/finance';
 import {UserAvatar} from './UserProfileMenu';
 
@@ -8,18 +8,16 @@ interface ProfileModalProps {
   isOpen: boolean;
   profile: UserProfile;
   onClose: () => void;
-  onSave: (profile: UserProfile) => boolean;
+  onSave: (profile: UserProfile) => Promise<boolean>;
 }
-
-const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 
 export function ProfileModal({isOpen, profile, onClose, onSave}: ProfileModalProps) {
   const [name, setName] = useState(profile.name);
   const [subtitle, setSubtitle] = useState(profile.subtitle);
-  const [avatarDataUrl, setAvatarDataUrl] = useState<string | undefined>(profile.avatarDataUrl);
+  const [avatarUrl, setAvatarUrl] = useState(profile.avatarDataUrl ?? '');
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const nameRef = useRef<HTMLInputElement>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!isOpen) {
@@ -27,8 +25,9 @@ export function ProfileModal({isOpen, profile, onClose, onSave}: ProfileModalPro
     }
     setName(profile.name);
     setSubtitle(profile.subtitle);
-    setAvatarDataUrl(profile.avatarDataUrl);
+    setAvatarUrl(profile.avatarDataUrl ?? '');
     setError('');
+    setSaving(false);
     const timer = window.setTimeout(() => nameRef.current?.focus(), 30);
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -46,42 +45,30 @@ export function ProfileModal({isOpen, profile, onClose, onSave}: ProfileModalPro
     return null;
   }
 
-  const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) {
-      return;
-    }
-    if (!file.type.startsWith('image/')) {
-      setError('Please choose a valid image file.');
-      return;
-    }
-    if (file.size > MAX_AVATAR_BYTES) {
-      setError('Image must be smaller than 2 MB.');
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setAvatarDataUrl(reader.result);
-        setError('');
-      }
-    };
-    reader.readAsDataURL(file);
-    event.target.value = '';
-  };
-
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!name.trim()) {
       setError('Enter your display name.');
       nameRef.current?.focus();
       return;
     }
-    const ok = onSave({
+    const cleanUrl = avatarUrl.trim();
+    if (cleanUrl && !/^https:\/\/.+/.test(cleanUrl)) {
+      setError('Avatar photo URL must start with https://');
+      return;
+    }
+    if (cleanUrl.length > 500) {
+      setError('Avatar photo URL must be 500 characters or fewer.');
+      return;
+    }
+
+    setSaving(true);
+    const ok = await onSave({
       name: name.trim(),
       subtitle: subtitle.trim(),
-      avatarDataUrl,
+      avatarDataUrl: cleanUrl || undefined,
     });
+    setSaving(false);
     if (ok) {
       onClose();
     }
@@ -132,38 +119,35 @@ export function ProfileModal({isOpen, profile, onClose, onSave}: ProfileModalPro
         </div>
 
         <form onSubmit={handleSubmit} noValidate className="p-6 flex flex-col gap-5">
-          {/* Avatar preview & upload */}
+          {/* Avatar preview */}
           <div className="flex items-center gap-4">
-            <UserAvatar profile={{name: name || 'PW', subtitle, avatarDataUrl}} size={60} />
-            <div className="flex flex-wrap items-center gap-2">
-              <input
-                ref={fileRef}
-                type="file"
-                accept="image/*"
-                onChange={handleFileChange}
-                className="sr-only"
-                aria-label="Upload avatar photo"
-              />
-              <button
-                type="button"
-                onClick={() => fileRef.current?.click()}
-                className="pw-btn-secondary h-9 px-3 text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <Upload size={14} aria-hidden="true" />
-                <span>Upload Photo</span>
-              </button>
-              {avatarDataUrl && (
+            <UserAvatar
+              profile={{
+                name: name || 'PW',
+                subtitle,
+                avatarDataUrl: /^https:\/\/.+/.test(avatarUrl.trim()) ? avatarUrl.trim() : undefined,
+              }}
+              size={60}
+            />
+            <div className="flex-1 min-w-0">
+              <p className="text-[13.5px] font-semibold truncate" style={{color: 'var(--pw-text)'}}>
+                {name || 'Your Name'}
+              </p>
+              <p className="text-[12px] truncate" style={{color: 'var(--pw-text-muted)'}}>
+                Synced to your private Pocketwise account
+              </p>
+              {avatarUrl && (
                 <button
                   type="button"
-                  onClick={() => setAvatarDataUrl(undefined)}
-                  className="h-9 px-3 rounded-[10px] text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  onClick={() => setAvatarUrl('')}
+                  className="mt-2 h-8 px-2.5 rounded-[8px] text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                   style={{
                     backgroundColor: 'var(--pw-danger-bg)',
                     color: 'var(--pw-danger)',
                   }}
                 >
-                  <Trash2 size={14} aria-hidden="true" />
-                  <span>Remove</span>
+                  <Trash2 size={13} aria-hidden="true" />
+                  <span>Remove photo</span>
                 </button>
               )}
             </div>
@@ -193,7 +177,7 @@ export function ProfileModal({isOpen, profile, onClose, onSave}: ProfileModalPro
                 if (error) setError('');
               }}
               placeholder="Your name"
-              maxLength={48}
+              maxLength={60}
               className="pw-input w-full h-11 px-3.5 text-[14.5px]"
             />
           </div>
@@ -212,7 +196,29 @@ export function ProfileModal({isOpen, profile, onClose, onSave}: ProfileModalPro
               value={subtitle}
               onChange={(e) => setSubtitle(e.target.value)}
               placeholder="e.g. Personal Workspace"
-              maxLength={48}
+              maxLength={60}
+              className="pw-input w-full h-11 px-3.5 text-[14.5px]"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="profile-avatar-url"
+              className="block text-[13px] font-medium mb-1.5"
+              style={{color: 'var(--pw-text-secondary)'}}
+            >
+              Photo URL <span style={{color: 'var(--pw-text-muted)'}}>(optional HTTPS link)</span>
+            </label>
+            <input
+              id="profile-avatar-url"
+              type="url"
+              value={avatarUrl}
+              onChange={(e) => {
+                setAvatarUrl(e.target.value);
+                if (error) setError('');
+              }}
+              placeholder="https://..."
+              maxLength={500}
               className="pw-input w-full h-11 px-3.5 text-[14.5px]"
             />
           </div>
@@ -224,15 +230,17 @@ export function ProfileModal({isOpen, profile, onClose, onSave}: ProfileModalPro
             <button
               type="button"
               onClick={onClose}
+              disabled={saving}
               className="pw-btn-secondary h-10 px-4 text-[14px] font-semibold cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
+              disabled={saving}
               className="pw-btn-primary h-10 px-5 text-[14px] font-semibold cursor-pointer"
             >
-              Save Profile
+              {saving ? 'Saving...' : 'Save Profile'}
             </button>
           </div>
         </form>

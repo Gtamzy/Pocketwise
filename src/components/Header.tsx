@@ -14,6 +14,8 @@ interface HeaderProps {
   onEditProfile: () => void;
   onRequestLoadSample: () => void;
   onRequestClearSample: () => void;
+  onGoHome?: () => void;
+  onSignOut?: () => void;
 }
 
 const PAGE_COPY: Record<NavPage, {title: string; subtitle: string}> = {
@@ -46,6 +48,8 @@ export function Header({
   onEditProfile,
   onRequestLoadSample,
   onRequestClearSample,
+  onGoHome,
+  onSignOut,
 }: HeaderProps) {
   const copy = PAGE_COPY[activePage];
   const currentDate = formatHeaderDate();
@@ -118,6 +122,8 @@ export function Header({
             onToggleTheme={onToggleTheme}
             onRequestLoadSample={onRequestLoadSample}
             onRequestClearSample={onRequestClearSample}
+            onGoHome={onGoHome}
+            onSignOut={onSignOut}
           />
         </div>
       </div>

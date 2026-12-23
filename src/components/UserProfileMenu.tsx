@@ -1,5 +1,5 @@
 import {useEffect, useRef, useState} from 'react';
-import {ChevronDown, Database, Moon, Sun, Trash2, UserPen} from 'lucide-react';
+import {ChevronDown, Database, Home, LogOut, Moon, Sun, Trash2, UserPen} from 'lucide-react';
 import type {ThemeMode, UserProfile} from '../types/finance';
 
 export function getInitials(name: string): string {
@@ -66,6 +66,8 @@ interface UserProfileMenuProps {
   onToggleTheme: () => void;
   onRequestLoadSample: () => void;
   onRequestClearSample: () => void;
+  onGoHome?: () => void;
+  onSignOut?: () => void;
   onMenuAction?: () => void;
 }
 
@@ -78,6 +80,8 @@ export function UserProfileMenu({
   onToggleTheme,
   onRequestLoadSample,
   onRequestClearSample,
+  onGoHome,
+  onSignOut,
   onMenuAction,
 }: UserProfileMenuProps) {
   const [open, setOpen] = useState(false);
@@ -217,6 +221,27 @@ export function UserProfileMenu({
 
           <div className="my-1 border-t" style={{borderColor: 'var(--pw-border)'}} />
 
+          {onGoHome && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => handleAction(onGoHome)}
+              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13.5px] font-medium transition-colors cursor-pointer"
+              style={{color: 'var(--pw-text-secondary)'}}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = 'var(--pw-surface-secondary)';
+                e.currentTarget.style.color = 'var(--pw-text)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = 'transparent';
+                e.currentTarget.style.color = 'var(--pw-text-secondary)';
+              }}
+            >
+              <Home size={16} aria-hidden="true" />
+              <span>Landing Page</span>
+            </button>
+          )}
+
           {hasSampleData ? (
             <button
               type="button"
@@ -253,6 +278,28 @@ export function UserProfileMenu({
               <Database size={16} aria-hidden="true" />
               <span>Load Sample Data</span>
             </button>
+          )}
+
+          {onSignOut && (
+            <>
+              <div className="my-1 border-t" style={{borderColor: 'var(--pw-border)'}} />
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => handleAction(onSignOut)}
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13.5px] font-medium transition-colors cursor-pointer"
+                style={{color: 'var(--pw-danger)'}}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.backgroundColor = 'var(--pw-danger-bg)';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.backgroundColor = 'transparent';
+                }}
+              >
+                <LogOut size={16} aria-hidden="true" />
+                <span>Log Out</span>
+              </button>
+            </>
           )}
         </div>
       )}
