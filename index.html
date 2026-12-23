@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pocketwise — Smart Expense &amp; Budget Tracker</title>
+    <meta
+      name="description"
+      content="Take control of your money. Track income, monitor expenses, manage monthly budgets, and understand your spending habits in Nigerian Naira (₦)."
+    />
+    <meta property="og:title" content="Pocketwise — Smart Expense & Budget Tracker" />
+    <meta
+      property="og:description"
+      content="Take control of your money. Track income, monitor expenses, manage monthly budgets, and understand your spending habits in Nigerian Naira (₦)."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M25 22V16.5C25 10.7 29.7 6 35.5 6H64.5C70.3 6 75 10.7 75 16.5V22H25Z' fill='%23C4B5FD'/%3E%3Cpath d='M9 28C9 23.6 12.6 20 17 20H83C87.4 20 91 23.6 91 28V52C91 74.5 72.5 88.2 51.6 93.8C50.6 94.1 49.4 94.1 48.4 93.8C27.5 88.2 9 74.5 9 52V28Z' fill='%238B5CF6'/%3E%3Cpath fill-rule='evenodd' clip-rule='evenodd' d='M34 38.5C34 35.5 36.5 33 39.5 33H52.5C61.6 33 68 38.8 68 47.7C68 56.6 61.6 62.4 52.5 62.4H44V70.5C44 73.5 41.5 76 38.5 76C35.9 76 34 73.8 34 70.5V38.5ZM44 42.2V53.2H52C56.2 53.2 58.6 51.1 58.6 47.7C58.6 44.3 56.2 42.2 52 42.2H44Z' fill='%23FFFFFF'/%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('pocketwise_theme');
+          var theme = saved === 'dark' ? 'dark' : 'light';
+          var root = document.documentElement;
+          root.setAttribute('data-theme', theme);
+          if (theme === 'dark') {
+            root.classList.add('dark');
+          } else {
+            root.classList.remove('dark');
+          }
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

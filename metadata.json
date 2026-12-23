@@ -1,0 +1,6 @@
+{
+  "name": "Pocketwise",
+  "description": "Smart expense and budget tracker in Nigerian Naira (₦). Track income, monitor expenses, manage monthly budgets, and understand spending habits.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
