@@ -62,6 +62,7 @@ function timestampToIso(value: unknown): string {
 export async function loadOrCreateUserProfile(
   user: User,
   preferredName?: string,
+  allowCreate = true,
 ): Promise<UserProfile> {
   const uid = user.uid;
   const docPath = `users/${uid}/profile/info`;
@@ -93,14 +94,16 @@ export async function loadOrCreateUserProfile(
     ).slice(0, FIELD_LIMITS.nameMax);
     const photoUrl = sanitizePhotoUrl(user.photoURL);
 
-    await setDoc(ref, {
-      ownerId: uid,
-      displayName: fallbackName,
-      subtitle: 'Personal Workspace',
-      photoUrl,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
+    if (allowCreate) {
+      await setDoc(ref, {
+        ownerId: uid,
+        displayName: fallbackName,
+        subtitle: 'Personal Workspace',
+        photoUrl,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
 
     return {
       name: fallbackName,

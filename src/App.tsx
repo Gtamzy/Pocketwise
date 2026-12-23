@@ -15,6 +15,7 @@ import {Loader2} from 'lucide-react';
 import {BudgetModal} from './components/BudgetModal';
 import type {BudgetFormPayload} from './components/BudgetModal';
 import {ConfirmModal} from './components/ConfirmModal';
+import {EmailVerificationBanner} from './components/EmailVerificationBanner';
 import {Header} from './components/Header';
 import {PocketwiseLogo} from './components/PocketwiseLogo';
 import {ProfileModal} from './components/ProfileModal';
@@ -99,8 +100,11 @@ export default function App() {
   const [authReady, setAuthReady] = useState(false);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [verificationTick, setVerificationTick] = useState(0);
+  const [dismissedBannerUid, setDismissedBannerUid] = useState<string | null>(null);
   const [dataLoading, setDataLoading] = useState(false);
   const pendingSignupNameRef = useRef<string | undefined>(undefined);
+  const autoVerifyInFlightRef = useRef(false);
+  const lastAutoVerifyAtRef = useRef(0);
 
   // User-scoped cloud state
   const [profile, setProfile] = useState<UserProfile>(EMPTY_PROFILE);
@@ -152,11 +156,12 @@ export default function App() {
     return unsubscribe;
   }, []);
 
-  const isVerifiedUser = Boolean(currentUser && currentUser.emailVerified);
+  const isAuthenticated = Boolean(currentUser);
+  const isEmailVerified = Boolean(currentUser?.emailVerified);
 
-  // Hydrate profile + subscribe to owner-scoped Firestore collections when verified
+  // Hydrate profile + subscribe to owner-scoped Firestore collections for signed-in users
   useEffect(() => {
-    if (!authReady || !currentUser || !currentUser.emailVerified) {
+    if (!authReady || !currentUser) {
       setTransactions([]);
       setBudgets([]);
       setProfile(EMPTY_PROFILE);
@@ -169,9 +174,11 @@ export default function App() {
     setDataLoading(true);
 
     const preferredName = pendingSignupNameRef.current;
-    pendingSignupNameRef.current = undefined;
+    if (currentUser.emailVerified) {
+      pendingSignupNameRef.current = undefined;
+    }
 
-    loadOrCreateUserProfile(currentUser, preferredName)
+    loadOrCreateUserProfile(currentUser, preferredName, currentUser.emailVerified)
       .then((loadedProfile) => {
         if (!cancelled) {
           setProfile(loadedProfile);
@@ -239,6 +246,53 @@ export default function App() {
     };
   }, [authReady, currentUser, verificationTick, showToast]);
 
+  // Silently detect email verification when the user returns to this tab
+  useEffect(() => {
+    if (!authReady || !currentUser || currentUser.emailVerified) {
+      return;
+    }
+
+    const checkVerificationSilently = async () => {
+      const user = auth.currentUser;
+      if (!user || user.emailVerified || autoVerifyInFlightRef.current) {
+        return;
+      }
+      const now = Date.now();
+      if (now - lastAutoVerifyAtRef.current < 10_000) {
+        return;
+      }
+      lastAutoVerifyAtRef.current = now;
+      autoVerifyInFlightRef.current = true;
+      try {
+        await reload(user);
+        if (user.emailVerified) {
+          await user.getIdToken(true);
+          setCurrentUser(user);
+          setDismissedBannerUid(null);
+          setVerificationTick((n) => n + 1);
+          showToast('Email verified! Full cloud saving is now active.', 'success');
+        }
+      } catch {
+        // Ignore transient offline or rate-limit errors during background checks
+      } finally {
+        autoVerifyInFlightRef.current = false;
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        void checkVerificationSilently();
+      }
+    };
+
+    window.addEventListener('focus', checkVerificationSilently);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      window.removeEventListener('focus', checkVerificationSilently);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [authReady, currentUser, verificationTick, showToast]);
+
   // Sync URL hash for browser back/forward navigation
   useEffect(() => {
     const handleHashChange = () => {
@@ -272,12 +326,12 @@ export default function App() {
   }, [navigateRoute]);
 
   const handleGoToDashboard = useCallback(() => {
-    if (isVerifiedUser) {
+    if (isAuthenticated) {
       navigateRoute({view: 'dashboard', page: 'overview'});
     } else {
       navigateRoute({view: 'auth', mode: 'login'});
     }
-  }, [isVerifiedUser, navigateRoute]);
+  }, [isAuthenticated, navigateRoute]);
 
   const handleGoHome = useCallback(() => {
     navigateRoute({view: 'landing'});
@@ -314,21 +368,19 @@ export default function App() {
 
   // Auth handlers
   const handleGoogleAuth = useCallback(async () => {
-    const cred = await signInWithPopup(auth, googleProvider);
-    if (cred.user.emailVerified) {
-      navigateRoute({view: 'dashboard', page: 'overview'});
-      showToast('Signed in successfully.', 'success');
-    }
+    await signInWithPopup(auth, googleProvider);
+    navigateRoute({view: 'dashboard', page: 'overview'});
+    showToast('Signed in successfully.', 'success');
   }, [navigateRoute, showToast]);
 
   const handleEmailLogin = useCallback(
     async (email: string, password: string) => {
       const cred = await signInWithEmailAndPassword(auth, email, password);
+      navigateRoute({view: 'dashboard', page: 'overview'});
       if (cred.user.emailVerified) {
-        navigateRoute({view: 'dashboard', page: 'overview'});
         showToast('Welcome back!', 'success');
       } else {
-        showToast('Please verify your email to access your dashboard.', 'warning');
+        showToast('Welcome back! Verify your email anytime to enable cloud saving.', 'success');
       }
     },
     [navigateRoute, showToast],
@@ -342,12 +394,25 @@ export default function App() {
       if (fullName) {
         await updateProfile(cred.user, {displayName: fullName});
       }
+      let verificationSent = false;
       if (!cred.user.emailVerified) {
-        await sendEmailVerification(cred.user);
-        showToast('Account created! Please check your email to verify.', 'success');
-      } else {
-        navigateRoute({view: 'dashboard', page: 'overview'});
+        try {
+          await sendEmailVerification(cred.user);
+          verificationSent = true;
+        } catch {
+          // Account creation already succeeded; user can resend verification from the banner
+        }
+      }
+      navigateRoute({view: 'dashboard', page: 'overview'});
+      if (cred.user.emailVerified) {
         showToast('Account created successfully.', 'success');
+      } else if (verificationSent) {
+        showToast('Account created! We sent a verification link to your email.', 'success');
+      } else {
+        showToast(
+          'Account created! You can send a verification email anytime from the banner.',
+          'warning',
+        );
       }
     },
     [navigateRoute, showToast],
@@ -368,9 +433,10 @@ export default function App() {
     if (auth.currentUser.emailVerified) {
       await auth.currentUser.getIdToken(true);
       setCurrentUser(auth.currentUser);
+      setDismissedBannerUid(null);
       setVerificationTick((n) => n + 1);
       navigateRoute({view: 'dashboard', page: 'overview'});
-      showToast('Email verified! Welcome to Pocketwise.', 'success');
+      showToast('Email verified! Full cloud saving is now active.', 'success');
     } else {
       showToast('Your email is not verified yet. Please click the link in your inbox.', 'warning');
     }
@@ -393,6 +459,10 @@ export default function App() {
   const handleSaveProfile = useCallback(
     async (nextProfile: UserProfile): Promise<boolean> => {
       if (!currentUser) {
+        return false;
+      }
+      if (!currentUser.emailVerified) {
+        showToast('Please verify your email to save profile changes.', 'warning');
         return false;
       }
       try {
@@ -423,6 +493,10 @@ export default function App() {
     (payload: TransactionFormPayload): boolean => {
       if (!currentUser) {
         showToast('Please log in to save transactions.', 'error');
+        return false;
+      }
+      if (!currentUser.emailVerified) {
+        showToast('Please verify your email to save transactions.', 'warning');
         return false;
       }
       const uid = currentUser.uid;
@@ -483,6 +557,10 @@ export default function App() {
         showToast('Please log in to save budgets.', 'error');
         return false;
       }
+      if (!currentUser.emailVerified) {
+        showToast('Please verify your email to save budgets.', 'warning');
+        return false;
+      }
       const uid = currentUser.uid;
       if (payload.id) {
         void updateCloudBudget(uid, {
@@ -521,6 +599,11 @@ export default function App() {
   // Confirmation modal handler
   const handleConfirmAction = useCallback(() => {
     if (!confirmState || !currentUser) {
+      setConfirmState(null);
+      return;
+    }
+    if (!currentUser.emailVerified) {
+      showToast('Please verify your email to make changes to your records.', 'warning');
       setConfirmState(null);
       return;
     }
@@ -616,7 +699,7 @@ export default function App() {
       <>
         <LandingView
           theme={theme}
-          isAuthenticated={isVerifiedUser}
+          isAuthenticated={isAuthenticated}
           onToggleTheme={handleToggleTheme}
           onLogin={handleOpenLogin}
           onSignUp={handleOpenSignUp}
@@ -627,32 +710,8 @@ export default function App() {
     );
   }
 
-  // Signed-in but unverified email -> verification gate
-  if (currentUser && !currentUser.emailVerified) {
-    return (
-      <>
-        <AuthView
-          mode="login"
-          theme={theme}
-          unverifiedEmail={currentUser.email}
-          onModeChange={(mode) => navigateRoute({view: 'auth', mode})}
-          onToggleTheme={handleToggleTheme}
-          onBackHome={handleGoHome}
-          onGoogleAuth={handleGoogleAuth}
-          onEmailLogin={handleEmailLogin}
-          onEmailSignup={handleEmailSignup}
-          onResetPassword={handleResetPassword}
-          onResendVerification={handleResendVerification}
-          onRefreshVerification={handleRefreshVerification}
-          onSignOut={handleSignOut}
-        />
-        <ToastContainer toasts={toasts} onDismiss={dismissToast} />
-      </>
-    );
-  }
-
   // Gate dashboard: unauthenticated users always land on Login / Sign Up
-  if (route.view === 'auth' || !isVerifiedUser) {
+  if (route.view === 'auth' || !isAuthenticated) {
     return (
       <>
         <AuthView
@@ -712,6 +771,16 @@ export default function App() {
 
         <main className="flex-1 px-4 sm:px-6 lg:px-8 pb-10">
           <div className="max-w-[1280px] mx-auto">
+            {currentUser &&
+              !isEmailVerified &&
+              dismissedBannerUid !== currentUser.uid && (
+                <EmailVerificationBanner
+                  email={currentUser.email ?? 'your email address'}
+                  onResend={handleResendVerification}
+                  onRefresh={handleRefreshVerification}
+                  onDismiss={() => setDismissedBannerUid(currentUser.uid)}
+                />
+              )}
             {dataLoading ? (
               <div className="py-24 flex flex-col items-center justify-center gap-3">
                 <Loader2
